@@ -78,6 +78,9 @@ textarea { width: 100%; min-height: 110px; resize: vertical; }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
 .btn.danger { color: var(--warn); border-color: var(--warn); }
 .btn.small { padding: 6px 10px; font-size: .85rem; }
+label.btn { display: inline-block; line-height: 1.45; }
+.btn:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
 .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .row > input[type="text"] { flex: 1 1 160px; }
 
@@ -318,7 +321,63 @@ body { margin: 0; padding-top: calc(20px + env(safe-area-inset-top, 0px)); paddi
     });
   }
 
+  /* ---------- leitura de foto (OCR) ---------- */
+  var TESS_URL = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+  function prepImage(file) {
+    if (!window.createImageBitmap) return Promise.reject(new Error('este navegador não abre fotos'));
+    return createImageBitmap(file, { imageOrientation: 'from-image' }).catch(function () { return createImageBitmap(file); }).then(function (bmp) {
+      var sc = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
+      var c = document.createElement('canvas');
+      c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc);
+      var x = c.getContext('2d');
+      x.drawImage(bmp, 0, 0, c.width, c.height);
+      var d = x.getImageData(0, 0, c.width, c.height), p = d.data;
+      for (var i = 0; i < p.length; i += 4) {
+        var g = p[i] * 0.299 + p[i + 1] * 0.587 + p[i + 2] * 0.114;
+        g = (g - 128) * 1.35 + 138;
+        g = g < 0 ? 0 : g > 255 ? 255 : g;
+        p[i] = p[i + 1] = p[i + 2] = g;
+      }
+      x.putImageData(d, 0, 0);
+      return c;
+    });
+  }
+  function doOcr(file) {
+    var box = $('#preview'), timer;
+    var say = function (t, err) { box.innerHTML = '<p class="msg' + (err ? ' err' : '') + '" role="status">' + esc(t) + '</p>'; };
+    pending = null; flash = null;
+    say('Preparando a foto...');
+    timer = setTimeout(function () { say('Está demorando. Na primeira vez o leitor de fotos baixa alguns megabytes. Se não avançar, cole ou digite o texto na caixa abaixo.'); }, 30000);
+    prepImage(file).then(function (canvas) {
+      return loadLib(TESS_URL, 'Tesseract').then(function () {
+        say('Lendo a foto... 0%');
+        return Tesseract.createWorker('por', 1, { logger: function (m) { if (m.status === 'recognizing text') say('Lendo a foto... ' + Math.round(m.progress * 100) + '%'); } });
+      }).then(function (w) {
+        return w.recognize(canvas).then(function (r) { return w.terminate().then(function () { return r.data.text; }); });
+      });
+    }).then(function (text) {
+      clearTimeout(timer);
+      text = String(text || '').split(/\r?\n/).map(function (l) { return l.replace(/^\s*(mesa)\s+[lI|!]\s*:?\s*$/i, 'Mesa 1'); }).join('\n').trim();
+      $('#paste').value = text;
+      if (text) { say('Li o texto da foto. Confira e corrija os nomes na caixa abaixo e toque em "Ler texto".'); $('#paste').focus(); }
+      else say('Não encontrei texto na foto. Tente de novo com mais luz, a lista inteira enquadrada e a câmera parada.', true);
+    }).catch(function (e) {
+      clearTimeout(timer);
+      say('Não consegui ler a foto (' + (e && e.message ? e.message : 'o leitor não carregou') + '). Verifique a internet ou cole e digite o texto na caixa abaixo.', true);
+    });
+  }
+
   /* ---------- importação ---------- */
+  function expand(list) {
+    var out = [];
+    list.forEach(function (e) {
+      e.name.split(/[,;]/).forEach(function (n) {
+        n = n.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, '').trim();
+        if (n) out.push({ name: n, table: e.table });
+      });
+    });
+    return out;
+  }
   function applyImport(entries, mode) {
     if (mode === 'replace') { S.guests = []; S.tables = []; }
     entries.forEach(function (e) {
@@ -460,9 +519,12 @@ body { margin: 0; padding-top: calc(20px + env(safe-area-inset-top, 0px)); paddi
   function viewImportar() {
     return '<div class="panel" style="margin-bottom:12px"><h2>Ler um arquivo</h2>' +
       '<input type="file" id="file" accept=".xlsx,.xls,.csv,.txt,.docx" multiple aria-label="Escolher arquivo">' +
+      '<div class="row"><label class="btn primary" for="photoCam">Tirar foto da lista</label><input class="sr" type="file" id="photoCam" accept="image/*" capture="environment"><label class="btn" for="photoPick">Escolher foto</label><input class="sr" type="file" id="photoPick" accept="image/*"></div>' +
+      '<p class="hint">A foto vira texto na caixa abaixo, onde você confere e corrige antes de importar. Precisa de internet. Letra de mão tem mais erros que texto digitado.</p>' +
       '<details><summary>Como organizar o arquivo</summary><ul>' +
       '<li>Excel: uma coluna Nome e uma coluna Mesa, ou uma coluna por mesa com o nome da mesa no topo.</li>' +
       '<li>Word ou texto: "Mesa 1" em uma linha e os nomes nas linhas seguintes, ou "Mesa 1: Ana, Bruno".</li>' +
+      '<li>Vários nomes na mesma linha, separados por vírgula, viram convidados separados: "Rafael, Belle" são dois convidados.</li>' +
       '<li>Também funciona "Ana Souza - Mesa 3" em cada linha.</li>' +
       '<li>Lista só de nomes entra como "sem mesa" para você distribuir depois.</li></ul></details></div>' +
       '<div class="panel" style="margin-bottom:12px"><h2>Ou cole o texto</h2><textarea id="paste" aria-label="Texto colado" placeholder="Mesa 1&#10;Ana Souza&#10;Bruno Lima&#10;&#10;Mesa 2: Carla Dias, Diego Nunes"></textarea><div><button class="btn primary" data-act="readpaste">Ler texto</button></div></div>' +
@@ -500,7 +562,7 @@ body { margin: 0; padding-top: calc(20px + env(safe-area-inset-top, 0px)); paddi
     });
     $('#preview').innerHTML = '<p class="msg">Lendo arquivo...</p>';
     chain.then(function () {
-      pending = errs.length && !all.length ? { error: errs.join(' ') } : { entries: all };
+      pending = errs.length && !all.length ? { error: errs.join(' ') } : { entries: expand(all) };
       renderPreview();
       if (errs.length && all.length) $('#preview').insertAdjacentHTML('afterbegin', '<p class="msg err">' + esc(errs.join(' ')) + '</p>');
     });
@@ -547,7 +609,7 @@ body { margin: 0; padding-top: calc(20px + env(safe-area-inset-top, 0px)); paddi
       else confirmGuest = id;
       renderGuestList();
     }
-    else if (act === 'readpaste') { pending = { entries: parseText($('#paste').value) }; renderPreview(); }
+    else if (act === 'readpaste') { pending = { entries: expand(parseText($('#paste').value)) }; renderPreview(); }
     else if (act === 'doimport') {
       applyImport(pending.entries, el.dataset.mode);
       var c = pending.entries.length; pending = null;
@@ -568,6 +630,7 @@ body { margin: 0; padding-top: calc(20px + env(safe-area-inset-top, 0px)); paddi
 
   document.addEventListener('change', function (ev) {
     var el = ev.target;
+    if ((el.id === 'photoCam' || el.id === 'photoPick') && el.files.length) { var ph = el.files[0]; el.value = ''; doOcr(ph); return; }
     if (el.id === 'file' && el.files.length) { doImportFiles(el.files); return; }
     if (el.id === 'seats') { S.seats = Math.max(1, parseInt(el.value, 10) || 10); save(); render(); return; }
     var act = el.dataset && el.dataset.act;
