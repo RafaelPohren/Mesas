@@ -3,47 +3,52 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1D6E5B">
+<meta name="theme-color" content="#0E130F">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mesas">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<title>Mesas do Casamento</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<title>Mesas O Vilarejo</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@400;600;700&family=Poppins:wght@400;500;600&display=swap">
 <style>
 /* Layout: uma coluna de aplicativo (até 720px). A aba Recepção abre primeiro, com a mesa em destaque grande ao lado do nome. */
 :root {
-  --bg: #F3F6F4;
-  --surface: #FFFFFF;
-  --fg: #17262A;
-  --muted: #587073;
-  --line: #D8E1DE;
-  --accent: #1D6E5B;
-  --accent-fg: #FFFFFF;
-  --accent-soft: #DCEFE8;
-  --warn: #A94B14;
-  --warn-soft: #F8E7DA;
-  --ok: #1B7A3D;
-  --ok-soft: #DCF1E2;
-  --font-display: 'Space Grotesk', system-ui, sans-serif;
-  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #0E1617; --surface: #162224; --fg: #E6EFEC; --muted: #9AB1AD; --line: #283A3C;
-    --accent: #5DC6A9; --accent-fg: #052018; --accent-soft: #1A3A33;
-    --warn: #F2A36D; --warn-soft: #3A2B1E; --ok: #70D18D; --ok-soft: #173424;
-    color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --bg: #0E1617; --surface: #162224; --fg: #E6EFEC; --muted: #9AB1AD; --line: #283A3C;
-  --accent: #5DC6A9; --accent-fg: #052018; --accent-soft: #1A3A33;
-  --warn: #F2A36D; --warn-soft: #3A2B1E; --ok: #70D18D; --ok-soft: #173424;
   color-scheme: dark;
+  --bg: #0E130F;
+  --surface: #171E19;
+  --fg: #F3E9D8;
+  --muted: #A8A08F;
+  --line: #2B352D;
+  --accent: #E9B44C;
+  --accent-fg: #1A1305;
+  --accent-soft: #2A2314;
+  --warn: #F08A6C;
+  --warn-soft: #3A2019;
+  --ok: #8FD19A;
+  --ok-soft: #1C3022;
+  --font-display: 'Josefin Sans', system-ui, sans-serif;
+  --font-body: 'Poppins', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
+body {
+  background-color: var(--bg);
+  background-image: radial-gradient(900px 380px at 50% -120px, rgba(233,180,76,.16), transparent 70%);
+  background-repeat: no-repeat;
+}
+.brand { display: flex; flex-direction: column; gap: 10px; }
+.brand-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.wordmark { font-family: var(--font-display); font-weight: 600; font-size: 1.7rem; letter-spacing: .22em; text-transform: uppercase; line-height: 1; color: var(--fg); }
+.wordmark small { display: block; margin-top: 8px; font-size: .56rem; letter-spacing: .5em; font-weight: 400; color: var(--muted); }
+.pill { font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; border: 1px solid var(--accent); color: var(--accent); border-radius: 999px; padding: 3px 10px; }
+.lights { height: 14px; background: radial-gradient(circle at 7px 7px, var(--accent) 0 2.2px, rgba(233,180,76,.28) 3px, transparent 7px) 0 0 / 26px 14px repeat-x; opacity: .85; }
+.app-title { margin: 0; font-family: var(--font-display); font-size: 1.05rem; letter-spacing: .18em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+h2, h3 { letter-spacing: .08em; text-transform: uppercase; font-weight: 600; }
+.lbl { letter-spacing: .14em; }
+.badge strong { text-shadow: 0 0 22px rgba(233,180,76,.5); }
+.search { border-color: var(--line); }
+.res, .card, .panel, .grow { box-shadow: 0 1px 0 rgba(255,255,255,.03) inset; }
 * { box-sizing: border-box; }
 body {
   background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.45;
@@ -131,17 +136,23 @@ label.btn { display: inline-block; line-height: 1.45; }
 details summary { cursor: pointer; font-weight: 600; }
 details ul { margin: 8px 0 0; padding-left: 20px; color: var(--muted); font-size: .92rem; }
 @media (prefers-reduced-motion: no-preference) { .tab, .btn, .chk { transition: background-color .15s, color .15s; } }
+.tab { letter-spacing: 0; font-size: .76rem; padding-left: 2px; padding-right: 2px; }
+.tabs { grid-template-columns: 1fr .9fr 1.25fr 1.05fr; }
 </style>
 <style>
-:root { color-scheme: light; }
 body { margin: 0; padding-top: calc(20px + env(safe-area-inset-top, 0px)); padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px)); }
 [hidden] { display: none !important; }
 </style>
 </head>
 <body>
 <div class="app">
-  <header>
-    <h1>Mesas do casamento</h1>
+  <header class="brand">
+    <div class="brand-top">
+      <h1 class="wordmark">O Vilarejo<small>Gastronomia e Eventos</small></h1>
+      <span class="pill" id="demoPill">Proposta</span>
+    </div>
+    <div class="lights" aria-hidden="true"></div>
+    <p class="app-title">Mesas do evento</p>
     <p class="sub" id="counter"></p>
   </header>
   <nav class="tabs" role="tablist" aria-label="Seções">
@@ -156,7 +167,7 @@ body { margin: 0; padding-top: calc(20px + env(safe-area-inset-top, 0px)); paddi
 
 <script>
 (function () {
-  var KEY = 'mesas-casamento-v1';
+  var KEY = 'mesas-vilarejo-v1';
   var S, tab = 'recepcao', q = '', gFilter = '', pending = null, flash = null;
   var editingTable = null, confirmTable = null, confirmGuest = null, confirmWipe = false;
 

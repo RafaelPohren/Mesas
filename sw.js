@@ -1,4 +1,4 @@
-const CACHE = 'mesas-v3';
+const CACHE = 'vilarejo-v1';
 const LOCAL = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 const REMOTE = [
   'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
