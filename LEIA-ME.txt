@@ -1,0 +1,7 @@
+MESAS DO CASAMENTO - pacote para hospedar
+
+1. Envie ESTA PASTA inteira (index.html, manifest.webmanifest, sw.js e os tres icones) para um servico de hospedagem com HTTPS, como Netlify, Vercel, Cloudflare Pages ou GitHub Pages.
+2. Abra o endereco no celular, conectado a internet, e deixe carregar uma vez. Isso guarda o app e os leitores de Excel e Word para uso sem internet.
+3. Android (Chrome): menu > Instalar aplicativo. iPhone (Safari): Compartilhar > Adicionar a Tela de Inicio.
+4. Os dados dos convidados ficam salvos no aparelho. Cada aparelho tem a sua propria lista.
+5. Para publicar uma versao nova, altere a palavra mesas-v1 em sw.js (por exemplo para mesas-v2), senao os aparelhos continuam com a versao antiga.

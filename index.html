@@ -1,0 +1,599 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1D6E5B">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mesas">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>Mesas do Casamento</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: uma coluna de aplicativo (até 720px). A aba Recepção abre primeiro, com a mesa em destaque grande ao lado do nome. */
+:root {
+  --bg: #F3F6F4;
+  --surface: #FFFFFF;
+  --fg: #17262A;
+  --muted: #587073;
+  --line: #D8E1DE;
+  --accent: #1D6E5B;
+  --accent-fg: #FFFFFF;
+  --accent-soft: #DCEFE8;
+  --warn: #A94B14;
+  --warn-soft: #F8E7DA;
+  --ok: #1B7A3D;
+  --ok-soft: #DCF1E2;
+  --font-display: 'Space Grotesk', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E1617; --surface: #162224; --fg: #E6EFEC; --muted: #9AB1AD; --line: #283A3C;
+    --accent: #5DC6A9; --accent-fg: #052018; --accent-soft: #1A3A33;
+    --warn: #F2A36D; --warn-soft: #3A2B1E; --ok: #70D18D; --ok-soft: #173424;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0E1617; --surface: #162224; --fg: #E6EFEC; --muted: #9AB1AD; --line: #283A3C;
+  --accent: #5DC6A9; --accent-fg: #052018; --accent-soft: #1A3A33;
+  --warn: #F2A36D; --warn-soft: #3A2B1E; --ok: #70D18D; --ok-soft: #173424;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.45;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 48px;
+}
+.app { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+h1, h2, h3 { font-family: var(--font-display); margin: 0; text-wrap: balance; }
+h1 { font-size: 1.6rem; line-height: 1.15; }
+h2 { font-size: 1.05rem; }
+.sub { margin: 4px 0 0; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sub b { color: var(--fg); }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 4px; }
+.tab { border: 0; background: transparent; padding: 10px 4px; border-radius: 9px; font-weight: 600; font-size: .9rem; color: var(--muted); min-width: 0; }
+.tab[aria-selected="true"] { background: var(--accent); color: var(--accent-fg); }
+
+.banner { background: var(--warn-soft); color: var(--fg); border: 1px solid var(--warn); border-radius: 12px; padding: 12px 14px; display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.banner p { margin: 0; flex: 1 1 220px; }
+
+.lbl { display: block; font-size: .8rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.search { width: 100%; font-size: 1.35rem; padding: 14px 16px; border-radius: 12px; border: 2px solid var(--line); background: var(--surface); }
+.search:focus { border-color: var(--accent); outline: none; }
+input[type="text"], input[type="number"], select, textarea { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+textarea { width: 100%; min-height: 110px; resize: vertical; }
+
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 10px 14px; font-weight: 600; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.btn.danger { color: var(--warn); border-color: var(--warn); }
+.btn.small { padding: 6px 10px; font-size: .85rem; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.row > input[type="text"] { flex: 1 1 160px; }
+
+.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.res { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: flex; gap: 14px; align-items: stretch; justify-content: space-between; }
+.res-main { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.res-name { font-family: var(--font-display); font-weight: 700; font-size: 1.25rem; line-height: 1.2; overflow-wrap: anywhere; }
+.res-mates { margin: 0; font-size: .85rem; color: var(--muted); }
+.badge { flex: 0 0 auto; min-width: 92px; max-width: 42%; background: var(--accent-soft); color: var(--accent); border-radius: 12px; padding: 8px 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.badge small { font-size: .7rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+.badge strong { font-family: var(--font-display); font-size: 2.6rem; line-height: 1; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.badge.long strong { font-size: 1.15rem; }
+.badge.none { background: var(--warn-soft); color: var(--warn); }
+.badge.none strong { font-size: 1.1rem; }
+.chk { border: 1px solid var(--accent); color: var(--accent); background: transparent; border-radius: 10px; padding: 8px 12px; font-weight: 600; }
+.chk.on { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
+.hint { color: var(--muted); margin: 0; }
+.h2 { margin: 6px 0 10px; }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card.unassigned { border-color: var(--warn); }
+.card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.count { font-variant-numeric: tabular-nums; font-size: .85rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.count.over { color: var(--warn); }
+.guests { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: .95rem; }
+.guests li { display: flex; gap: 8px; align-items: baseline; overflow-wrap: anywhere; }
+.dot { flex: 0 0 8px; height: 8px; border-radius: 50%; background: var(--line); transform: translateY(-1px); }
+.dot.on { background: var(--ok); }
+.empty { color: var(--muted); font-size: .9rem; margin: 0; }
+
+.grow { display: grid; grid-template-columns: 1fr minmax(110px, 150px) auto auto; gap: 8px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; }
+.grow .nm { min-width: 0; overflow-wrap: anywhere; font-weight: 500; }
+.grow select { padding: 6px 8px; min-width: 0; }
+.grow input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent); }
+.x { border: 0; background: transparent; color: var(--muted); font-size: 1.1rem; padding: 6px 8px; border-radius: 8px; }
+@media (max-width: 480px) {
+  .grow { grid-template-columns: 1fr auto auto; }
+  .grow select { grid-column: 1 / -1; grid-row: 2; }
+}
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.panel p { margin: 0; }
+.msg { padding: 10px 12px; border-radius: 10px; background: var(--accent-soft); }
+.msg.err { background: var(--warn-soft); color: var(--warn); }
+.prev { max-height: 340px; overflow: auto; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; font-size: .9rem; }
+.prev b { font-family: var(--font-display); }
+details summary { cursor: pointer; font-weight: 600; }
+details ul { margin: 8px 0 0; padding-left: 20px; color: var(--muted); font-size: .92rem; }
+@media (prefers-reduced-motion: no-preference) { .tab, .btn, .chk { transition: background-color .15s, color .15s; } }
+</style>
+<style>
+:root { color-scheme: light; }
+body { margin: 0; padding-top: calc(20px + env(safe-area-inset-top, 0px)); padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px)); }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Mesas do casamento</h1>
+    <p class="sub" id="counter"></p>
+  </header>
+  <nav class="tabs" role="tablist" aria-label="Seções">
+    <button class="tab" role="tab" data-tab="recepcao" id="tab-recepcao">Recepção</button>
+    <button class="tab" role="tab" data-tab="mesas" id="tab-mesas">Mesas</button>
+    <button class="tab" role="tab" data-tab="convidados" id="tab-convidados">Convidados</button>
+    <button class="tab" role="tab" data-tab="importar" id="tab-importar">Importar</button>
+  </nav>
+  <div id="banner"></div>
+  <main id="view"></main>
+</div>
+
+<script>
+(function () {
+  var KEY = 'mesas-casamento-v1';
+  var S, tab = 'recepcao', q = '', gFilter = '', pending = null, flash = null;
+  var editingTable = null, confirmTable = null, confirmGuest = null, confirmWipe = false;
+
+  var $ = function (s) { return document.querySelector(s); };
+  var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var norm = function (s) { return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim(); };
+  var natural = function (a, b) { return a.localeCompare(b, 'pt', { numeric: true }); };
+  var uid = function () { return Math.random().toString(36).slice(2, 9); };
+  var plural = function (n, one, many) { return n + ' ' + (n === 1 ? one : many); };
+
+  /* ---------- dados ---------- */
+  function sampleData() {
+    var t = {
+      'Mesa 1': ['Helena Duarte', 'Roberto Duarte', 'Lúcia Duarte', 'Tiago Duarte', 'Marina Duarte', 'Otávio Lima'],
+      'Mesa 2': ['Carla Mendes', 'Fernando Mendes', 'Beatriz Alves', 'Rafael Alves', 'Juliana Prado', 'Caio Prado'],
+      'Mesa 3': ['Paulo Ribeiro', 'Sandra Ribeiro', 'Gustavo Nogueira', 'Patrícia Nogueira', 'Vinícius Castro', 'Débora Castro'],
+      'Mesa 4': ['Amanda Teixeira', 'Lucas Barbosa', 'Renata Farias', 'Eduardo Farias', 'Larissa Moura', 'Daniel Moura']
+    };
+    var guests = [];
+    Object.keys(t).forEach(function (m) { t[m].forEach(function (n) { guests.push({ id: uid(), name: n, table: m, arrived: false }); }); });
+    guests.push({ id: uid(), name: 'Bianca Rocha', table: '', arrived: false });
+    return { tables: Object.keys(t), guests: guests, seats: 10, sample: true };
+  }
+  function load() { try { var r = localStorage.getItem(KEY); if (r) return JSON.parse(r); } catch (e) {} return null; }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+  function ensureTables() {
+    S.guests.forEach(function (g) { if (g.table && S.tables.indexOf(g.table) < 0) S.tables.push(g.table); });
+    S.tables.sort(natural);
+  }
+  S = load() || sampleData();
+  if (!S.seats) S.seats = 10;
+  ensureTables();
+
+  /* ---------- leitura de arquivos ---------- */
+  var NAME_H = ['nome', 'nomes', 'convidado', 'convidados', 'name', 'guest', 'pessoa', 'pessoas'];
+  var TABLE_H = ['mesa', 'mesas', 'table', 'tables'];
+  function looksTable(v) { v = String(v).trim(); return /^(mesa|table)\s*\S+/i.test(v) || /^\d{1,3}$/.test(v); }
+  function tlabel(v) {
+    v = String(v == null ? '' : v).trim().replace(/\s+/g, ' ');
+    if (!v) return '';
+    var m = v.match(/^(?:mesa|table)\s*0*(\d+)$/i);
+    if (m) return 'Mesa ' + m[1];
+    if (/^\d{1,3}$/.test(v)) return 'Mesa ' + parseInt(v, 10);
+    m = v.match(/^(?:mesa|table)\s+(.+)$/i);
+    if (m) return 'Mesa ' + m[1];
+    return v;
+  }
+
+  function parseText(text) {
+    var out = [], cur = '';
+    String(text).split(/\r?\n/).forEach(function (raw) {
+      var line = raw.replace(/ /g, ' ').trim();
+      if (!line) return;
+      if (/^(nome|nomes|convidado|convidados|guest|name)\s*[;,\t|]\s*(mesa|table)/i.test(line)) return;
+      var m = line.match(/^(?:mesa|table)\s*([^\s:]+(?:\s+[^\s:,;]+)?)\s*:\s*(.+)$/i);
+      if (m) {
+        var lab = tlabel('Mesa ' + m[1].trim());
+        m[2].split(/[,;]/).forEach(function (n) { n = n.trim(); if (n) out.push({ name: n, table: lab }); });
+        return;
+      }
+      m = line.match(/^(?:mesa|table)\s*([^\s:]+(?:\s+\S+)?)\s*:?$/i);
+      if (m) { cur = tlabel('Mesa ' + m[1].trim()); return; }
+      m = line.match(/^(.+?)\s*[;,\t|:\-–]\s*((?:mesa|table)\s*\S+|\d{1,3})\s*$/i);
+      if (m) { out.push({ name: m[1].replace(/^\s*(?:[-*•]|\d+[.)])\s+/, '').trim(), table: tlabel(m[2]) }); return; }
+      var name = line.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, '').trim();
+      if (name) out.push({ name: name, table: cur });
+    });
+    return out;
+  }
+
+  function parseSheet(rows, sheetName) {
+    rows = rows.map(function (r) { return r.map(function (c) { return String(c == null ? '' : c).trim(); }); })
+      .filter(function (r) { return r.some(Boolean); });
+    if (!rows.length) return [];
+    var out = [], hdr = rows[0];
+    var defTable = /mesa|table/i.test(sheetName || '') ? tlabel(sheetName) : '';
+    var iN = hdr.findIndex(function (h) { return NAME_H.indexOf(norm(h)) >= 0; });
+    var iT = hdr.findIndex(function (h) { return TABLE_H.indexOf(norm(h)) >= 0; });
+    if (iN < 0 && iT >= 0) iN = hdr.findIndex(function (h, j) { return j !== iT && h; });
+    if (iN >= 0) {
+      var t = iT;
+      if (t < 0) {
+        for (var j = 0; j < hdr.length; j++) {
+          if (j === iN) continue;
+          var vals = rows.slice(1).map(function (r) { return r[j]; }).filter(Boolean);
+          if (vals.length && vals.filter(looksTable).length >= vals.length * 0.6) { t = j; break; }
+        }
+      }
+      rows.slice(1).forEach(function (r) { if (r[iN]) out.push({ name: r[iN], table: t >= 0 && r[t] ? tlabel(r[t]) : defTable }); });
+      return out;
+    }
+    var filled = rows.map(function (r) { return r.filter(Boolean).length; });
+    var maxF = Math.max.apply(null, filled);
+    if (maxF <= 1) {
+      var start = 0, tb = defTable, first = rows[0].find(Boolean);
+      if (looksTable(first) && /mesa|table/i.test(first)) { tb = tlabel(first); start = 1; }
+      rows.slice(start).forEach(function (r) { var n = r.find(Boolean); if (n) out.push({ name: n, table: tb }); });
+      return out;
+    }
+    if (maxF === 2) {
+      var pairs = rows.map(function (r) { return r.filter(Boolean); }).filter(function (r) { return r.length === 2; });
+      var a = pairs.filter(function (r) { return looksTable(r[1]) && !looksTable(r[0]); }).length;
+      var b = pairs.filter(function (r) { return looksTable(r[0]) && !looksTable(r[1]); }).length;
+      if (a >= pairs.length * 0.5 && a >= b) { pairs.forEach(function (r) { out.push({ name: r[0], table: tlabel(r[1]) }); }); return out; }
+      if (b >= pairs.length * 0.5) { pairs.forEach(function (r) { out.push({ name: r[1], table: tlabel(r[0]) }); }); return out; }
+    }
+    hdr.forEach(function (h, j) {
+      if (!h) return;
+      var tb = tlabel(h);
+      rows.slice(1).forEach(function (r) { if (r[j]) out.push({ name: r[j], table: tb }); });
+    });
+    return out;
+  }
+
+  var libs = {};
+  function loadLib(url, glob) {
+    if (window[glob]) return Promise.resolve();
+    if (libs[url]) return libs[url];
+    libs[url] = new Promise(function (res, rej) {
+      var s = document.createElement('script');
+      s.src = url; s.onload = res; s.onerror = function () { rej(new Error('Não foi possível carregar o leitor de ' + glob + '. Verifique a conexão e tente de novo.')); };
+      document.head.appendChild(s);
+    });
+    return libs[url];
+  }
+  function decodeText(buf) {
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); }
+    catch (e) { return new TextDecoder('windows-1252').decode(buf); }
+  }
+  function readFile(file) {
+    var ext = (file.name.split('.').pop() || '').toLowerCase();
+    return file.arrayBuffer().then(function (buf) {
+      if (ext === 'xlsx' || ext === 'xls') {
+        return loadLib('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js', 'XLSX').then(function () {
+          var wb = XLSX.read(buf, { type: 'array' }), all = [];
+          wb.SheetNames.forEach(function (sn) {
+            var rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, defval: '' });
+            all = all.concat(parseSheet(rows, sn));
+          });
+          return all;
+        });
+      }
+      if (ext === 'docx') {
+        return loadLib('https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js', 'mammoth').then(function () {
+          return mammoth.convertToHtml({ arrayBuffer: buf });
+        }).then(function (r) {
+          var doc = new DOMParser().parseFromString(r.value, 'text/html'), all = [];
+          doc.querySelectorAll('table').forEach(function (tb) {
+            var rows = Array.prototype.map.call(tb.querySelectorAll('tr'), function (tr) {
+              return Array.prototype.map.call(tr.querySelectorAll('th,td'), function (c) { return c.textContent.trim(); });
+            });
+            all = all.concat(parseSheet(rows, ''));
+            tb.remove();
+          });
+          var lines = Array.prototype.map.call(doc.body.querySelectorAll('p,li,h1,h2,h3,h4'), function (p) { return p.textContent; });
+          return all.concat(parseText(lines.join('\n')));
+        });
+      }
+      if (ext === 'doc') throw new Error('Arquivos .doc antigos não são lidos. Abra no Word e salve como .docx.');
+      if (ext === 'pdf') throw new Error('PDF não é lido. Copie o texto e cole na caixa abaixo, ou salve a lista como Excel ou Word.');
+      return parseText(decodeText(buf));
+    });
+  }
+
+  /* ---------- importação ---------- */
+  function applyImport(entries, mode) {
+    if (mode === 'replace') { S.guests = []; S.tables = []; }
+    entries.forEach(function (e) {
+      var key = norm(e.name);
+      var g = S.guests.find(function (x) { return norm(x.name) === key && (!x.table || !e.table || x.table === e.table); });
+      if (g) { if (e.table) g.table = e.table; }
+      else S.guests.push({ id: uid(), name: e.name, table: e.table || '', arrived: false });
+    });
+    S.sample = false;
+    ensureTables();
+    save();
+  }
+  function group(entries) {
+    var m = {};
+    entries.forEach(function (e) { var k = e.table || ''; (m[k] = m[k] || []).push(e.name); });
+    return m;
+  }
+
+  /* ---------- visões ---------- */
+  function setTab(t) {
+    tab = t; flash = null;
+    document.querySelectorAll('.tab').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.tab === t ? 'true' : 'false'); });
+    render();
+  }
+  function updateCounter() {
+    var tot = S.guests.length, arr = S.guests.filter(function (g) { return g.arrived; }).length;
+    $('#counter').innerHTML = tot ? '<b>' + arr + '</b> de ' + plural(tot, 'convidado', 'convidados') + ' chegaram · ' + plural(S.tables.length, 'mesa', 'mesas') : 'Nenhum convidado ainda. Importe sua lista na aba Importar.';
+  }
+  function renderBanner() {
+    $('#banner').innerHTML = S.sample ? '<div class="banner"><p>Estes são convidados de exemplo para você testar. Importe sua lista real para substituí-los.</p><button class="btn small" data-act="goimport">Importar lista</button></div>' : '';
+  }
+  function badge(g) {
+    if (!g.table) return '<div class="badge none"><small>Atenção</small><strong>Sem mesa</strong></div>';
+    var m = g.table.match(/^Mesa\s+(.+)$/);
+    if (m) return '<div class="badge' + (m[1].length > 3 ? ' long' : '') + '"><small>Mesa</small><strong>' + esc(m[1]) + '</strong></div>';
+    return '<div class="badge long"><small>Mesa</small><strong>' + esc(g.table) + '</strong></div>';
+  }
+  function resCard(g) {
+    var mates = g.table ? S.guests.filter(function (x) { return x.table === g.table && x.id !== g.id; }).map(function (x) { return x.name; }) : [];
+    var mt = mates.length ? '<p class="res-mates">Na mesa: ' + esc(mates.slice(0, 5).join(', ')) + (mates.length > 5 ? ' e mais ' + (mates.length - 5) : '') + '</p>' : '';
+    var btn = g.arrived
+      ? '<button class="chk on" data-act="arrive" data-id="' + g.id + '">Chegou' + (g.at ? ' às ' + esc(g.at) : '') + ' · desfazer</button>'
+      : '<button class="chk" data-act="arrive" data-id="' + g.id + '">Marcar chegada</button>';
+    return '<li class="res"><div class="res-main"><div class="res-name">' + esc(g.name) + '</div>' + mt + btn + '</div>' + badge(g) + '</li>';
+  }
+  function renderResults() {
+    var el = $('#results'); if (!el) return;
+    var t = norm(q), html;
+    if (!t) {
+      var rec = S.guests.filter(function (g) { return g.arrived; }).sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); }).slice(0, 5);
+      html = rec.length ? '<h2 class="h2">Últimas chegadas</h2><ul class="list">' + rec.map(resCard).join('') + '</ul>' : '<p class="hint">Digite o nome ou o sobrenome para ver em qual mesa a pessoa vai sentar.</p>';
+    } else {
+      var toks = t.split(' ');
+      var res = S.guests.filter(function (g) { var n = norm(g.name); return toks.every(function (k) { return n.indexOf(k) >= 0; }); });
+      res.sort(function (a, b) {
+        var sa = norm(a.name).indexOf(t) === 0 ? 0 : 1, sb = norm(b.name).indexOf(t) === 0 ? 0 : 1;
+        return (a.arrived ? 1 : 0) - (b.arrived ? 1 : 0) || sa - sb || natural(a.name, b.name);
+      });
+      var more = res.length - 10;
+      var cnt = '<p class="hint" style="margin-bottom:10px">' + plural(res.length, 'convidado encontrado', 'convidados encontrados') + (res.length > 1 ? '. Pergunte o sobrenome e digite para filtrar. Quem já chegou aparece no fim.' : '.') + '</p>';
+      html = res.length ? cnt + '<ul class="list">' + res.slice(0, 10).map(resCard).join('') + '</ul>' + (more > 0 ? '<p class="hint">Mais ' + more + ' resultados. Digite mais letras para filtrar.</p>' : '') : '<p class="msg err">Ninguém encontrado com "' + esc(q) + '". Tente só o sobrenome ou confira a grafia.</p>';
+    }
+    el.innerHTML = html;
+  }
+  function viewRecepcao() {
+    return '<label class="lbl" for="q">Nome do convidado</label>' +
+      '<input id="q" class="search" type="search" inputmode="search" autocomplete="off" autocapitalize="words" placeholder="Digite o nome ou sobrenome" value="' + esc(q) + '">' +
+      '<div id="results" aria-live="polite" style="margin-top:14px"></div>';
+  }
+
+  function viewMesas() {
+    var un = S.guests.filter(function (g) { return !g.table; });
+    var h = '<div class="panel" style="margin-bottom:12px"><div class="row"><input type="text" id="newTable" placeholder="Nome da nova mesa, ex.: Mesa 12" aria-label="Nome da nova mesa"><button class="btn primary" data-act="addtable">Criar mesa</button></div>' +
+      '<div class="row"><label for="seats">Lugares por mesa</label><input type="number" id="seats" min="1" max="99" value="' + S.seats + '" style="width:80px"></div></div>';
+    h += '<div class="grid">';
+    if (un.length) {
+      h += '<section class="card unassigned"><div class="card-head"><h3>Sem mesa</h3><span class="count over">' + un.length + '</span></div><ul class="guests">' +
+        un.map(function (g) { return '<li><span class="dot' + (g.arrived ? ' on' : '') + '"></span>' + esc(g.name) + '</li>'; }).join('') +
+        '</ul><p class="empty">Defina a mesa na aba Convidados.</p></section>';
+    }
+    S.tables.forEach(function (t) {
+      var gs = S.guests.filter(function (g) { return g.table === t; });
+      var over = gs.length > S.seats;
+      var head = editingTable === t
+        ? '<div class="row"><input type="text" id="renameTable" value="' + esc(t) + '" aria-label="Novo nome da mesa"><button class="btn small primary" data-act="saverename" data-t="' + esc(t) + '">Salvar</button></div>'
+        : '<div class="card-head"><h3>' + esc(t) + '</h3><span class="count' + (over ? ' over' : '') + '">' + gs.length + '/' + S.seats + '</span></div>';
+      h += '<section class="card">' + head +
+        (gs.length ? '<ul class="guests">' + gs.map(function (g) { return '<li><span class="dot' + (g.arrived ? ' on' : '') + '"></span>' + esc(g.name) + '</li>'; }).join('') + '</ul>' : '<p class="empty">Mesa vazia.</p>') +
+        '<div class="row"><button class="btn small" data-act="rename" data-t="' + esc(t) + '">Renomear</button>' +
+        '<button class="btn small danger" data-act="deltable" data-t="' + esc(t) + '">' + (confirmTable === t ? 'Confirmar: convidados ficam sem mesa' : 'Excluir mesa') + '</button></div></section>';
+    });
+    h += '</div>';
+    if (!S.tables.length && !un.length) h = '<p class="hint">Nenhuma mesa ainda. Crie uma acima ou importe sua lista.</p>';
+    return h;
+  }
+
+  function options(sel) {
+    return '<option value="">Sem mesa</option>' + S.tables.map(function (t) { return '<option value="' + esc(t) + '"' + (t === sel ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('');
+  }
+  function renderGuestList() {
+    var el = $('#glist'); if (!el) return;
+    var t = norm(gFilter);
+    var gs = S.guests.slice().sort(function (a, b) { return natural(a.name, b.name); }).filter(function (g) { return !t || norm(g.name).indexOf(t) >= 0; });
+    el.innerHTML = gs.length ? '<div class="list">' + gs.map(function (g) {
+      return '<div class="grow"><span class="nm">' + esc(g.name) + '</span>' +
+        '<select data-act="setTable" data-id="' + g.id + '" aria-label="Mesa de ' + esc(g.name) + '">' + options(g.table) + '</select>' +
+        '<input type="checkbox" data-act="arrivebox" data-id="' + g.id + '" aria-label="Chegou: ' + esc(g.name) + '"' + (g.arrived ? ' checked' : '') + '>' +
+        '<button class="x" data-act="delguest" data-id="' + g.id + '" aria-label="Remover ' + esc(g.name) + '">' + (confirmGuest === g.id ? 'Remover?' : '✕') + '</button></div>';
+    }).join('') + '</div>' : '<p class="hint">Nenhum convidado encontrado.</p>';
+  }
+  function viewConvidados() {
+    return '<div class="panel" style="margin-bottom:12px"><h2>Adicionar convidado</h2><div class="row"><input type="text" id="gName" placeholder="Nome completo" aria-label="Nome do convidado"><select id="gTable" aria-label="Mesa">' + options('') + '</select><button class="btn primary" data-act="addguest">Adicionar</button></div></div>' +
+      '<label class="lbl" for="gFilter">Filtrar lista</label><input type="text" id="gFilter" style="width:100%;margin-bottom:12px" placeholder="Buscar por nome" value="' + esc(gFilter) + '"><div id="glist"></div>';
+  }
+
+  function exportText() {
+    var lines = [];
+    S.tables.forEach(function (t) {
+      var n = S.guests.filter(function (g) { return g.table === t; }).map(function (g) { return g.name; });
+      lines.push(t + ': ' + n.join(', '));
+    });
+    var un = S.guests.filter(function (g) { return !g.table; }).map(function (g) { return g.name; });
+    if (un.length) lines.push('Sem mesa: ' + un.join(', '));
+    return lines.join('\n');
+  }
+  function renderPreview() {
+    var el = $('#preview'); if (!el) return;
+    if (!pending) { el.innerHTML = ''; return; }
+    if (pending.error) { el.innerHTML = '<p class="msg err">' + esc(pending.error) + '</p>'; return; }
+    var e = pending.entries;
+    if (!e.length) { el.innerHTML = '<p class="msg err">Não encontrei nomes nesse conteúdo. Confira se há uma lista de nomes, com ou sem mesas.</p>'; return; }
+    var g = group(e), keys = Object.keys(g).filter(Boolean).sort(natural), noT = g[''] || [];
+    el.innerHTML = '<div class="panel"><p class="msg">Encontrei <b>' + plural(e.length, 'convidado', 'convidados') + '</b> em <b>' + plural(keys.length, 'mesa', 'mesas') + '</b>' + (noT.length ? ' e ' + noT.length + ' sem mesa' : '') + '.</p>' +
+      '<div class="prev">' + keys.map(function (k) { return '<div><b>' + esc(k) + '</b> (' + g[k].length + ')<br>' + esc(g[k].join(', ')) + '</div>'; }).join('') +
+      (noT.length ? '<div><b>Sem mesa</b> (' + noT.length + ')<br>' + esc(noT.join(', ')) + '</div>' : '') + '</div>' +
+      '<div class="row"><button class="btn primary" data-act="doimport" data-mode="replace">Substituir a lista atual</button><button class="btn" data-act="doimport" data-mode="merge">Somar à lista atual</button></div>' +
+      '<p class="hint">Se você tem uma lista de convidados e outra com as mesas, importe uma e depois a outra usando "Somar": os nomes iguais são combinados.</p></div>';
+  }
+  function viewImportar() {
+    return '<div class="panel" style="margin-bottom:12px"><h2>Ler um arquivo</h2>' +
+      '<input type="file" id="file" accept=".xlsx,.xls,.csv,.txt,.docx" multiple aria-label="Escolher arquivo">' +
+      '<details><summary>Como organizar o arquivo</summary><ul>' +
+      '<li>Excel: uma coluna Nome e uma coluna Mesa, ou uma coluna por mesa com o nome da mesa no topo.</li>' +
+      '<li>Word ou texto: "Mesa 1" em uma linha e os nomes nas linhas seguintes, ou "Mesa 1: Ana, Bruno".</li>' +
+      '<li>Também funciona "Ana Souza - Mesa 3" em cada linha.</li>' +
+      '<li>Lista só de nomes entra como "sem mesa" para você distribuir depois.</li></ul></details></div>' +
+      '<div class="panel" style="margin-bottom:12px"><h2>Ou cole o texto</h2><textarea id="paste" aria-label="Texto colado" placeholder="Mesa 1&#10;Ana Souza&#10;Bruno Lima&#10;&#10;Mesa 2: Carla Dias, Diego Nunes"></textarea><div><button class="btn primary" data-act="readpaste">Ler texto</button></div></div>' +
+      (flash ? '<p class="msg' + (flash.err ? ' err' : '') + '" role="status" style="margin-bottom:12px">' + esc(flash.text) + '</p>' : '') +
+      '<div id="preview" style="margin-bottom:12px"></div>' +
+      '<div class="panel"><h2>Guardar e limpar</h2>' +
+      '<div class="row"><button class="btn" data-act="copy">Copiar lista por mesa</button><button class="btn" data-act="resetarr">Zerar chegadas</button>' +
+      '<button class="btn danger" data-act="wipe">' + (confirmWipe ? 'Confirmar: apagar tudo' : 'Apagar tudo') + '</button></div>' +
+      '<textarea id="exp" readonly hidden aria-label="Lista para copiar"></textarea>' +
+      '<p class="hint">Os dados ficam salvos neste aparelho. Copie a lista por mesa para guardar uma cópia fora daqui.</p></div>';
+  }
+
+  function render() {
+    renderBanner(); updateCounter();
+    var v = $('#view');
+    if (tab === 'recepcao') { v.innerHTML = viewRecepcao(); renderResults(); }
+    else if (tab === 'mesas') v.innerHTML = viewMesas();
+    else if (tab === 'convidados') { v.innerHTML = viewConvidados(); renderGuestList(); }
+    else { v.innerHTML = viewImportar(); renderPreview(); }
+  }
+
+  /* ---------- eventos ---------- */
+  function setArrived(id, val) {
+    var g = S.guests.find(function (x) { return x.id === id; }); if (!g) return;
+    g.arrived = val;
+    if (val) { g.ts = Date.now(); g.at = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); } else { delete g.ts; delete g.at; }
+    save(); updateCounter();
+  }
+  function doImportFiles(files) {
+    pending = null; flash = null;
+    var all = [], errs = [];
+    var chain = Promise.resolve();
+    Array.prototype.forEach.call(files, function (f) {
+      chain = chain.then(function () { return readFile(f); }).then(function (r) { all = all.concat(r); }).catch(function (e) { errs.push(f.name + ': ' + e.message); });
+    });
+    $('#preview').innerHTML = '<p class="msg">Lendo arquivo...</p>';
+    chain.then(function () {
+      pending = errs.length && !all.length ? { error: errs.join(' ') } : { entries: all };
+      renderPreview();
+      if (errs.length && all.length) $('#preview').insertAdjacentHTML('afterbegin', '<p class="msg err">' + esc(errs.join(' ')) + '</p>');
+    });
+  }
+
+  document.addEventListener('click', function (ev) {
+    var tb = ev.target.closest('[data-tab]');
+    if (tb) { setTab(tb.dataset.tab); return; }
+    var el = ev.target.closest('[data-act]'); if (!el) return;
+    var act = el.dataset.act, id = el.dataset.id, t = el.dataset.t;
+    if (act === 'goimport') setTab('importar');
+    else if (act === 'arrive') { var g = S.guests.find(function (x) { return x.id === id; }); setArrived(id, !g.arrived); renderResults(); }
+    else if (act === 'addtable') {
+      var n = tlabel($('#newTable').value); if (!n) return;
+      if (S.tables.indexOf(n) < 0) { S.tables.push(n); S.tables.sort(natural); save(); }
+      render();
+    }
+    else if (act === 'rename') { editingTable = t; render(); var r = $('#renameTable'); if (r) { r.focus(); r.select(); } }
+    else if (act === 'saverename') {
+      var nn = tlabel($('#renameTable').value);
+      if (nn && nn !== t) {
+        S.guests.forEach(function (x) { if (x.table === t) x.table = nn; });
+        S.tables = S.tables.filter(function (x) { return x !== t; });
+        if (S.tables.indexOf(nn) < 0) S.tables.push(nn);
+        ensureTables(); save();
+      }
+      editingTable = null; render();
+    }
+    else if (act === 'deltable') {
+      if (confirmTable === t) {
+        S.guests.forEach(function (x) { if (x.table === t) x.table = ''; });
+        S.tables = S.tables.filter(function (x) { return x !== t; });
+        confirmTable = null; save();
+      } else confirmTable = t;
+      render();
+    }
+    else if (act === 'addguest') {
+      var nm = $('#gName').value.trim(); if (!nm) { $('#gName').focus(); return; }
+      S.guests.push({ id: uid(), name: nm, table: $('#gTable').value, arrived: false });
+      S.sample = false; save(); render(); $('#gName').focus();
+    }
+    else if (act === 'delguest') {
+      if (confirmGuest === id) { S.guests = S.guests.filter(function (x) { return x.id !== id; }); confirmGuest = null; save(); updateCounter(); }
+      else confirmGuest = id;
+      renderGuestList();
+    }
+    else if (act === 'readpaste') { pending = { entries: parseText($('#paste').value) }; renderPreview(); }
+    else if (act === 'doimport') {
+      applyImport(pending.entries, el.dataset.mode);
+      var c = pending.entries.length; pending = null;
+      flash = { text: 'Pronto: ' + plural(c, 'convidado lido', 'convidados lidos') + '. Veja as mesas na aba Mesas.' };
+      render();
+    }
+    else if (act === 'copy') {
+      var txt = exportText(), box = $('#exp');
+      var fallback = function () { box.hidden = false; box.value = txt; box.focus(); box.select(); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function () { el.textContent = 'Copiado'; }, fallback); else fallback();
+    }
+    else if (act === 'resetarr') { S.guests.forEach(function (x) { x.arrived = false; delete x.ts; delete x.at; }); save(); updateCounter(); el.textContent = 'Chegadas zeradas'; }
+    else if (act === 'wipe') {
+      if (confirmWipe) { S = { tables: [], guests: [], seats: S.seats, sample: false }; confirmWipe = false; save(); render(); }
+      else { confirmWipe = true; render(); }
+    }
+  });
+
+  document.addEventListener('change', function (ev) {
+    var el = ev.target;
+    if (el.id === 'file' && el.files.length) { doImportFiles(el.files); return; }
+    if (el.id === 'seats') { S.seats = Math.max(1, parseInt(el.value, 10) || 10); save(); render(); return; }
+    var act = el.dataset && el.dataset.act;
+    if (act === 'setTable') { var g = S.guests.find(function (x) { return x.id === el.dataset.id; }); if (g) { g.table = el.value; save(); } }
+    else if (act === 'arrivebox') setArrived(el.dataset.id, el.checked);
+  });
+  document.addEventListener('input', function (ev) {
+    var el = ev.target;
+    if (el.id === 'q') { q = el.value; renderResults(); }
+    else if (el.id === 'gFilter') { gFilter = el.value; renderGuestList(); }
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Enter') return;
+    if (ev.target.id === 'newTable') { ev.preventDefault(); document.querySelector('[data-act="addtable"]').click(); }
+    else if (ev.target.id === 'gName') { ev.preventDefault(); document.querySelector('[data-act="addguest"]').click(); }
+    else if (ev.target.id === 'renameTable') { ev.preventDefault(); document.querySelector('[data-act="saverename"]').click(); }
+  });
+
+  setTab('recepcao');
+})();
+</script>
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+}
+</script>
+</body>
+</html>
